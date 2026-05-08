@@ -2,17 +2,13 @@ using System;
 
 namespace NotificationSystem.Models
 {
-    public class Notification
+    public class Notification(int userId, string message, string channel = "Unknown") : EntityBase
     {
-        public string Message { get; set; }
-        public DateTime SentDate { get; set; }
-        public string Channel { get; set; }
-
-        public Notification(string message, string channel = "Unknown")
-        {
-            Message = message;
-            SentDate = DateTime.Now;
-            Channel = channel;
-        }
+        public override int Id { get; set; }
+        public int UserId { get; set; } = userId;
+        public string Message { get; set; } = message;
+        public DateTime SentDate { get; set; } = DateTime.Now;
+        public string Channel { get; set; } = channel;
     }
 }
+
