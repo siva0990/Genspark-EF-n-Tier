@@ -40,8 +40,7 @@ namespace NotificationSystem.Presentation
             {
                 try
                 {
-                    Console.Clear();
-                    Console.WriteLine("=== SIMPLE NOTIFICATION SYSTEM ===");
+                    Console.WriteLine("\n=== SIMPLE NOTIFICATION SYSTEM ===");
                     Console.WriteLine("1. Manage Users");
                     Console.WriteLine("2. Send Notification");
                     Console.WriteLine("3. View Sent Notifications");
@@ -72,8 +71,7 @@ namespace NotificationSystem.Presentation
 
         private void ManageUsers()
         {
-            Console.Clear();
-            Console.WriteLine("--- Manage Users ---");
+            Console.WriteLine("\n--- Manage Users ---");
             Console.WriteLine("1. Add Single User\n2. Update User\n3. Delete Single User\n4. Delete Multiple Users\n5. View All Users\n6. Back");
             Console.Write("Select an option: ");
 
@@ -99,7 +97,7 @@ namespace NotificationSystem.Presentation
         private void AddUser()
         {
             string name = ReadValidatedInput("Enter Name: ", s => !string.IsNullOrWhiteSpace(s), "Please enter name")!;
-            string email = ReadValidatedInput("Enter Email: ", s => s.Contains('@'), "Please enter valid email")!;
+            string email = ReadValidatedInput("Enter Email: ", s => s.Contains('@'), "Invalid format! Please enter a valid email containing '@'")!;
             string phone = ReadValidatedInput("Enter Phone (10 digits): ", s => s.Length == 10 && long.TryParse(s, out _), "Please enter 10 digit phone number")!;
             
             Console.WriteLine(_service.AddUser(new User(name, email, phone)));
@@ -120,7 +118,7 @@ namespace NotificationSystem.Presentation
                     s => string.IsNullOrEmpty(s) || !string.IsNullOrWhiteSpace(s), "Please enter name", true) ?? user.Name;
 
                 user.Email = ReadValidatedInput($"Enter New Email [{user.Email}] (Enter to skip): ", 
-                    s => string.IsNullOrEmpty(s) || s.Contains('@'), "Please enter valid email", true) ?? user.Email;
+                    s => string.IsNullOrEmpty(s) || s.Contains('@'), "Invalid format! Please enter a valid email containing '@'", true) ?? user.Email;
 
                 user.PhoneNumber = ReadValidatedInput($"Enter New Phone [{user.PhoneNumber}] (Enter to skip): ", 
                     s => string.IsNullOrEmpty(s) || (s.Length == 10 && long.TryParse(s, out _)), "Please enter 10 digit phone number", true) ?? user.PhoneNumber;
@@ -158,8 +156,7 @@ namespace NotificationSystem.Presentation
         {
             try
             {
-                Console.Clear();
-                Console.WriteLine("--- Send Notification ---");
+                Console.WriteLine("\n--- Send Notification ---");
                 Console.Write("Enter User ID: ");
                 if (!int.TryParse(Console.ReadLine(), out int userId)) return;
 
@@ -188,8 +185,7 @@ namespace NotificationSystem.Presentation
 
         private void ViewNotifications()
         {
-            Console.Clear();
-            Console.WriteLine("--- Notifications ---");
+            Console.WriteLine("\n--- Notifications ---");
             Console.WriteLine("1. View All");
             Console.WriteLine("2. View Single User");
             Console.WriteLine("3. View Multiple Users");
@@ -198,7 +194,7 @@ namespace NotificationSystem.Presentation
             string choice = Console.ReadLine() ?? "";
             var notes = choice switch
             {
-                "1" => _service.GetAllNotifications(),
+                "1" => _service.GetAllNotificationsWithDetails(),
                 "2" => GetSingleUserNotes(),
                 "3" => GetMultipleUserNotes(),
                 _ => []
@@ -226,9 +222,9 @@ namespace NotificationSystem.Presentation
         private static void DisplayNotifications(List<Notification> notes)
         {
             if (notes.Count == 0) { Console.WriteLine("No notifications found."); return; }
-            Console.WriteLine("\nUser ID | Date | Channel | Message");
+            Console.WriteLine("\nUser Name | Date | Channel | Message");
             foreach (var n in notes)
-                Console.WriteLine($"{n.UserId} | {n.SentDate:yyyy-MM-dd HH:mm} | {n.Channel} | {n.Message}");
+                Console.WriteLine($"{(n.UserName ?? n.UserId.ToString())} | {n.SentDate:yyyy-MM-dd HH:mm} | {n.Channel} | {n.Message}");
         }
 
         private static string? ReadValidatedInput(string prompt, Func<string, bool> validator, string error, bool isOptional = false)

@@ -9,6 +9,7 @@ namespace NotificationSystem.Models
         public string Message { get; set; } = message;
         public DateTime SentDate { get; set; } = DateTime.Now;
         public string Channel { get; set; } = channel;
+        public string? UserName { get; set; } 
     }
 }
 

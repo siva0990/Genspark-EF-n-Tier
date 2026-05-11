@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Data;
+using Npgsql;
 using NotificationSystem.Models;
 
 namespace NotificationSystem.DataAccessLayer
 {
     public interface IRepository<T> where T : EntityBase
     {
-        T? this[int id] { get; }
         void Add(T entity);
         List<T> GetAll();
         T? GetById(int id);
@@ -16,25 +16,18 @@ namespace NotificationSystem.DataAccessLayer
 
     public abstract class RepositoryBase<T> : IRepository<T> where T : EntityBase
     {
-        protected readonly List<T> _items = [];
-        protected int _lastId = 0;
+        protected const string ConnectionString = "Host=ep-cool-mountain-ap1sj0ej-pooler.c-7.us-east-1.aws.neon.tech;Username=neondb_owner;Password=npg_5y4tOqQvCdLb;Database=neondb;SSL Mode=Require;Trust Server Certificate=true";
 
-        public virtual T? this[int id] => GetById(id);
+        public abstract void Add(T entity);
+        public abstract List<T> GetAll();
+        public abstract T? GetById(int id);
+        public abstract void Delete(int id);
 
-        public virtual void Add(T entity)
+        protected NpgsqlConnection GetConnection()
         {
-            entity.Id = ++_lastId;
-            _items.Add(entity);
-        }
-
-        public virtual List<T> GetAll() => _items.ToList();
-
-        public virtual T? GetById(int id) => _items.FirstOrDefault(i => i.Id == id);
-
-        public virtual void Delete(int id)
-        {
-            var item = GetById(id);
-            if (item != null) _items.Remove(item);
+            var conn = new NpgsqlConnection(ConnectionString);
+            if (conn.State != ConnectionState.Open) conn.Open();
+            return conn;
         }
     }
 }

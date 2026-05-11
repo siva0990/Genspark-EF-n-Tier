@@ -132,6 +132,11 @@ namespace NotificationSystem.BusinessLayer
 
         public List<Notification> GetAllNotifications() => _notificationRepo.GetAllNotifications();
 
+        public List<Notification> GetAllNotificationsWithDetails()
+        {
+            return _notificationRepo.GetAllNotificationsWithUserNames();
+        }
+
         public List<Notification> GetUserNotifications(int userId)
         {
             return _notificationRepo.GetNotificationsByUserId(userId);
