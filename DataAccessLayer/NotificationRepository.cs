@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Npgsql;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using NotificationSystem.Models;
 
 namespace NotificationSystem.DataAccessLayer
@@ -9,76 +10,47 @@ namespace NotificationSystem.DataAccessLayer
     {
         public override void Add(Notification n)
         {
-            using var conn = GetConnection();
-            using var cmd = new NpgsqlCommand("INSERT INTO Notifications (UserId, Message, SentDate, Channel) VALUES (@u, @m, @d, @c) RETURNING Id", conn);
-            cmd.Parameters.AddWithValue("u", n.UserId);
-            cmd.Parameters.AddWithValue("m", n.Message);
-            cmd.Parameters.AddWithValue("d", n.SentDate);
-            cmd.Parameters.AddWithValue("c", n.Channel);
-            n.Id = (int)cmd.ExecuteScalar()!;
+            context.Notifications.Add(n);
+            Console.WriteLine($"[Tracker] State before SaveChanges: {context.Entry(n).State}");
+            context.SaveChanges();
+            Console.WriteLine($"[Tracker] State after SaveChanges: {context.Entry(n).State}");
         }
 
         public override List<Notification> GetAll()
         {
-            var list = new List<Notification>();
-            using var conn = GetConnection();
-            using var cmd = new NpgsqlCommand("SELECT * FROM Notifications", conn);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                list.Add(new Notification(reader.GetInt32(1), reader.GetString(2), reader.GetString(4))
-                {
-                    Id = reader.GetInt32(0),
-                    SentDate = reader.GetDateTime(3)
-                });
-            }
-            return list;
+            return [.. context.Notifications];
         }
 
         public override Notification? GetById(int id)
         {
-            using var conn = GetConnection();
-            using var cmd = new NpgsqlCommand("SELECT * FROM Notifications WHERE Id = @id", conn);
-            cmd.Parameters.AddWithValue("id", id);
-            using var reader = cmd.ExecuteReader();
-            if (reader.Read())
-            {
-                return new Notification(reader.GetInt32(1), reader.GetString(2), reader.GetString(4))
-                {
-                    Id = reader.GetInt32(0),
-                    SentDate = reader.GetDateTime(3)
-                };
-            }
-            return null;
+            return context.Notifications.Find(id);
         }
 
         public override void Delete(int id)
         {
-            using var conn = GetConnection();
-            using var cmd = new NpgsqlCommand("DELETE FROM Notifications WHERE Id = @id", conn);
-            cmd.Parameters.AddWithValue("id", id);
-            cmd.ExecuteNonQuery();
+            var n = GetById(id);
+            if (n != null)
+            {
+                context.Notifications.Remove(n);
+                Console.WriteLine($"[Tracker] State after Remove: {context.Entry(n).State}");
+                context.SaveChanges();
+            }
         }
 
         public List<Notification> GetAllNotificationsWithUserNames()
         {
-            var list = new List<Notification>();
-            using var conn = GetConnection();
-            using var cmd = new NpgsqlCommand(@"
-                SELECT n.*, u.Name as UserName 
-                FROM Notifications n 
-                JOIN Users u ON n.UserId = u.Id", conn);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                list.Add(new Notification(reader.GetInt32(1), reader.GetString(2), reader.GetString(4))
-                {
-                    Id = reader.GetInt32(0),
-                    SentDate = reader.GetDateTime(3),
-                    UserName = reader.GetString(5)
-                });
-            }
-            return list;
+            var query = from n in context.Notifications
+                        join u in context.Users on n.UserId equals u.Id
+                        select new Notification
+                        {
+                            Id = n.Id,
+                            UserId = n.UserId,
+                            Message = n.Message,
+                            SentDate = n.SentDate,
+                            Channel = n.Channel,
+                            UserName = u.Name
+                        };
+            return [.. query];
         }
 
         public void SaveNotification(Notification notification) => Add(notification);
@@ -86,20 +58,7 @@ namespace NotificationSystem.DataAccessLayer
 
         public List<Notification> GetNotificationsByUserId(int userId)
         {
-            var list = new List<Notification>();
-            using var conn = GetConnection();
-            using var cmd = new NpgsqlCommand("SELECT * FROM Notifications WHERE UserId = @id", conn);
-            cmd.Parameters.AddWithValue("id", userId);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                list.Add(new Notification(reader.GetInt32(1), reader.GetString(2), reader.GetString(4))
-                {
-                    Id = reader.GetInt32(0),
-                    SentDate = reader.GetDateTime(3)
-                });
-            }
-            return list;
+            return [.. context.Notifications.Where(n => n.UserId == userId)];
         }
     }
 }
